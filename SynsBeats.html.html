@@ -1,0 +1,1680 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SyncBeats - Listen Together</title>
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <script src="https://unpkg.com/peerjs@1.5.2/dist/peerjs.min.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Poppins', sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 50%, #f093fb 100%);
+            min-height: 100vh;
+            overflow-x: hidden;
+        }
+
+        /* Animated background particles */
+        .particles {
+            position: fixed;
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+            z-index: 0;
+        }
+
+        .particle {
+            position: absolute;
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 50%;
+            animation: float 15s infinite;
+        }
+
+        @keyframes float {
+            0%, 100% { transform: translateY(0) rotate(0deg); opacity: 0; }
+            10% { opacity: 1; }
+            90% { opacity: 1; }
+            100% { transform: translateY(-100vh) rotate(360deg); opacity: 0; }
+        }
+
+        .container {
+            position: relative;
+            z-index: 1;
+            max-width: 1400px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+
+        /* Glass morphism effect */
+        .glass {
+            background: rgba(255, 255, 255, 0.15);
+            backdrop-filter: blur(20px);
+            border-radius: 24px;
+            border: 1px solid rgba(255, 255, 255, 0.3);
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.1);
+        }
+
+        .glow {
+            box-shadow: 0 0 40px rgba(255, 255, 255, 0.2),
+                        0 0 80px rgba(167, 139, 250, 0.3);
+        }
+
+        /* Hide all views initially */
+        .view {
+            display: none;
+        }
+
+        .view.active {
+            display: block;
+        }
+
+        /* Home View */
+        .home-view {
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .home-card {
+            max-width: 500px;
+            width: 100%;
+            padding: 60px 40px;
+            text-align: center;
+        }
+
+        .logo {
+            font-size: 64px;
+            font-weight: 800;
+            background: linear-gradient(135deg, #fff 0%, #f093fb 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            margin-bottom: 10px;
+            text-shadow: 0 0 30px rgba(255, 255, 255, 0.5);
+        }
+
+        .tagline {
+            color: rgba(255, 255, 255, 0.9);
+            font-size: 18px;
+            margin-bottom: 40px;
+        }
+
+        .sound-bars {
+            display: flex;
+            justify-content: center;
+            gap: 8px;
+            margin: 30px 0;
+        }
+
+        .bar {
+            width: 4px;
+            height: 40px;
+            background: linear-gradient(to top, #f093fb, #fff);
+            border-radius: 4px;
+            animation: wave 1.2s ease-in-out infinite;
+        }
+
+        .bar:nth-child(1) { animation-delay: 0s; }
+        .bar:nth-child(2) { animation-delay: 0.1s; }
+        .bar:nth-child(3) { animation-delay: 0.2s; }
+        .bar:nth-child(4) { animation-delay: 0.3s; }
+        .bar:nth-child(5) { animation-delay: 0.4s; }
+
+        @keyframes wave {
+            0%, 100% { transform: scaleY(0.5); opacity: 0.5; }
+            50% { transform: scaleY(1); opacity: 1; }
+        }
+
+        /* Buttons */
+        .btn {
+            width: 100%;
+            padding: 18px 32px;
+            border: none;
+            border-radius: 16px;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            font-family: 'Poppins', sans-serif;
+            margin-bottom: 16px;
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+            color: white;
+            box-shadow: 0 8px 24px rgba(245, 87, 108, 0.4);
+        }
+
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 12px 32px rgba(245, 87, 108, 0.5);
+        }
+
+        .btn-primary:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        .btn-secondary {
+            background: rgba(255, 255, 255, 0.2);
+            color: white;
+            border: 2px solid rgba(255, 255, 255, 0.3);
+        }
+
+        .btn-secondary:hover {
+            background: rgba(255, 255, 255, 0.3);
+            transform: translateY(-2px);
+        }
+
+        .btn-small {
+            padding: 12px 24px;
+            font-size: 14px;
+            width: auto;
+            display: inline-block;
+            margin: 0 8px;
+        }
+
+        /* Form Elements */
+        .form-group {
+            margin-bottom: 24px;
+            text-align: left;
+        }
+
+        .form-label {
+            display: block;
+            color: white;
+            font-weight: 500;
+            margin-bottom: 8px;
+            font-size: 14px;
+        }
+
+        .form-input {
+            width: 100%;
+            padding: 16px 20px;
+            background: rgba(255, 255, 255, 0.15);
+            border: 2px solid rgba(255, 255, 255, 0.3);
+            border-radius: 12px;
+            color: white;
+            font-size: 16px;
+            font-family: 'Poppins', sans-serif;
+            transition: all 0.3s ease;
+        }
+
+        .form-input:focus {
+            outline: none;
+            border-color: #f093fb;
+            background: rgba(255, 255, 255, 0.2);
+            box-shadow: 0 0 20px rgba(240, 147, 251, 0.3);
+        }
+
+        .form-input::placeholder {
+            color: rgba(255, 255, 255, 0.5);
+        }
+
+        .back-link {
+            color: rgba(255, 255, 255, 0.8);
+            text-decoration: none;
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            margin-bottom: 24px;
+            font-weight: 500;
+            transition: all 0.3s ease;
+        }
+
+        .back-link:hover {
+            color: white;
+            transform: translateX(-4px);
+        }
+
+        /* Room View */
+        .room-header {
+            padding: 24px 32px;
+            margin-bottom: 24px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 20px;
+        }
+
+        .room-info h1 {
+            color: white;
+            font-size: 28px;
+            margin-bottom: 8px;
+        }
+
+        .room-code {
+            color: rgba(255, 255, 255, 0.8);
+            font-size: 16px;
+        }
+
+        .room-code span {
+            font-family: 'Courier New', monospace;
+            font-weight: 700;
+            color: #f093fb;
+            background: rgba(255, 255, 255, 0.2);
+            padding: 4px 12px;
+            border-radius: 8px;
+            margin-left: 8px;
+        }
+
+        .connection-status {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            margin-top: 8px;
+            font-size: 13px;
+            color: rgba(255, 255, 255, 0.7);
+        }
+
+        .status-dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background: #10b981;
+            animation: pulse-dot 2s infinite;
+        }
+
+        .status-dot.connecting {
+            background: #f59e0b;
+        }
+
+        .status-dot.disconnected {
+            background: #ef4444;
+            animation: none;
+        }
+
+        @keyframes pulse-dot {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.5; }
+        }
+
+        .room-actions {
+            display: flex;
+            gap: 12px;
+        }
+
+        /* Grid Layout */
+        .room-grid {
+            display: grid;
+            grid-template-columns: 2fr 1fr;
+            gap: 24px;
+        }
+
+        @media (max-width: 968px) {
+            .room-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        /* Player */
+        .player {
+            padding: 48px;
+            text-align: center;
+        }
+
+        .album-art {
+            width: 200px;
+            height: 200px;
+            margin: 0 auto 32px;
+            background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+            border-radius: 24px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 80px;
+            animation: pulse 3s ease-in-out infinite;
+            box-shadow: 0 16px 48px rgba(245, 87, 108, 0.4);
+        }
+
+        @keyframes pulse {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.05); }
+        }
+
+        .song-title {
+            color: white;
+            font-size: 32px;
+            font-weight: 700;
+            margin-bottom: 8px;
+        }
+
+        .song-artist {
+            color: rgba(255, 255, 255, 0.7);
+            font-size: 18px;
+            margin-bottom: 32px;
+        }
+
+        /* Progress Bar */
+        .progress-container {
+            margin-bottom: 32px;
+        }
+
+        .progress-time {
+            display: flex;
+            justify-content: space-between;
+            color: rgba(255, 255, 255, 0.7);
+            font-size: 14px;
+            margin-bottom: 12px;
+        }
+
+        .progress-bar {
+            width: 100%;
+            height: 8px;
+            background: rgba(255, 255, 255, 0.2);
+            border-radius: 8px;
+            overflow: hidden;
+            cursor: pointer;
+            position: relative;
+        }
+
+        .progress-fill {
+            height: 100%;
+            background: linear-gradient(90deg, #f093fb 0%, #f5576c 100%);
+            border-radius: 8px;
+            transition: width 0.3s ease;
+            position: relative;
+        }
+
+        .progress-fill::after {
+            content: '';
+            position: absolute;
+            right: 0;
+            top: 50%;
+            transform: translateY(-50%);
+            width: 16px;
+            height: 16px;
+            background: white;
+            border-radius: 50%;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.3);
+        }
+
+        /* Player Controls */
+        .player-controls {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            gap: 24px;
+            margin-bottom: 32px;
+        }
+
+        .control-btn {
+            width: 72px;
+            height: 72px;
+            border: none;
+            border-radius: 50%;
+            background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+            color: white;
+            font-size: 28px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: all 0.3s ease;
+            box-shadow: 0 8px 24px rgba(245, 87, 108, 0.4);
+        }
+
+        .control-btn:hover {
+            transform: scale(1.1);
+            box-shadow: 0 12px 32px rgba(245, 87, 108, 0.6);
+        }
+
+        .control-btn.small {
+            width: 56px;
+            height: 56px;
+            font-size: 20px;
+            background: rgba(255, 255, 255, 0.2);
+            box-shadow: none;
+        }
+
+        .control-btn.small:hover {
+            background: rgba(255, 255, 255, 0.3);
+        }
+
+        /* Volume Control */
+        .volume-control {
+            display: flex;
+            align-items: center;
+            gap: 16px;
+            max-width: 300px;
+            margin: 0 auto;
+        }
+
+        .volume-icon {
+            font-size: 24px;
+        }
+
+        .volume-slider {
+            flex: 1;
+            -webkit-appearance: none;
+            appearance: none;
+            height: 6px;
+            background: rgba(255, 255, 255, 0.2);
+            border-radius: 6px;
+            outline: none;
+        }
+
+        .volume-slider::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 18px;
+            height: 18px;
+            background: white;
+            border-radius: 50%;
+            cursor: pointer;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.3);
+        }
+
+        .volume-slider::-moz-range-thumb {
+            width: 18px;
+            height: 18px;
+            background: white;
+            border-radius: 50%;
+            cursor: pointer;
+            border: none;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.3);
+        }
+
+        .volume-text {
+            color: rgba(255, 255, 255, 0.7);
+            font-size: 14px;
+            min-width: 45px;
+            text-align: right;
+        }
+
+        /* Song Library */
+        .song-library {
+            padding: 24px;
+        }
+
+        .section-title {
+            color: white;
+            font-size: 22px;
+            font-weight: 600;
+            margin-bottom: 20px;
+        }
+
+        .song-list {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+
+        .song-item {
+            background: rgba(255, 255, 255, 0.1);
+            padding: 16px 20px;
+            border-radius: 12px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            transition: all 0.3s ease;
+            cursor: pointer;
+        }
+
+        .song-item:hover {
+            background: rgba(255, 255, 255, 0.2);
+            transform: translateX(4px);
+        }
+
+        .song-info h4 {
+            color: white;
+            font-size: 16px;
+            font-weight: 600;
+            margin-bottom: 4px;
+        }
+
+        .song-info p {
+            color: rgba(255, 255, 255, 0.6);
+            font-size: 13px;
+        }
+
+        .add-btn {
+            padding: 8px 20px;
+            background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+            border: none;
+            border-radius: 8px;
+            color: white;
+            font-weight: 600;
+            font-size: 13px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            font-family: 'Poppins', sans-serif;
+        }
+
+        .add-btn:hover {
+            transform: scale(1.05);
+        }
+
+        .add-btn:disabled {
+            background: rgba(255, 255, 255, 0.2);
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        /* Sidebar */
+        .sidebar {
+            display: flex;
+            flex-direction: column;
+            gap: 24px;
+        }
+
+        .sidebar-card {
+            padding: 24px;
+        }
+
+        .listeners-list {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+
+        .listener-item {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            background: rgba(255, 255, 255, 0.1);
+            padding: 12px 16px;
+            border-radius: 12px;
+        }
+
+        .listener-avatar {
+            width: 48px;
+            height: 48px;
+            background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-weight: 700;
+            font-size: 18px;
+        }
+
+        .listener-info {
+            flex: 1;
+        }
+
+        .listener-name {
+            color: white;
+            font-weight: 600;
+            font-size: 15px;
+        }
+
+        .admin-badge {
+            display: inline-block;
+            background: rgba(251, 191, 36, 0.3);
+            color: #fbbf24;
+            font-size: 11px;
+            padding: 2px 8px;
+            border-radius: 4px;
+            margin-top: 4px;
+            font-weight: 600;
+        }
+
+        /* Queue */
+        .queue-list {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            max-height: 400px;
+            overflow-y: auto;
+        }
+
+        .queue-item {
+            background: rgba(255, 255, 255, 0.1);
+            padding: 12px 16px;
+            border-radius: 8px;
+            transition: all 0.3s ease;
+        }
+
+        .queue-item.playing {
+            background: linear-gradient(135deg, rgba(240, 147, 251, 0.3) 0%, rgba(245, 87, 108, 0.3) 100%);
+            border: 2px solid rgba(240, 147, 251, 0.5);
+        }
+
+        .queue-item h4 {
+            color: white;
+            font-size: 14px;
+            font-weight: 600;
+            margin-bottom: 4px;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .queue-item p {
+            color: rgba(255, 255, 255, 0.6);
+            font-size: 12px;
+        }
+
+        .empty-state {
+            text-align: center;
+            padding: 48px 24px;
+            color: rgba(255, 255, 255, 0.5);
+        }
+
+        .empty-state-icon {
+            font-size: 64px;
+            margin-bottom: 16px;
+        }
+
+        .waiting-message {
+            color: rgba(255, 255, 255, 0.7);
+            text-align: center;
+            padding: 16px;
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 12px;
+            margin-bottom: 24px;
+        }
+
+        /* Scrollbar Styling */
+        ::-webkit-scrollbar {
+            width: 8px;
+        }
+
+        ::-webkit-scrollbar-track {
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 8px;
+        }
+
+        ::-webkit-scrollbar-thumb {
+            background: rgba(255, 255, 255, 0.3);
+            border-radius: 8px;
+        }
+
+        ::-webkit-scrollbar-thumb:hover {
+            background: rgba(255, 255, 255, 0.5);
+        }
+
+        /* Responsive */
+        @media (max-width: 768px) {
+            .room-header {
+                flex-direction: column;
+                align-items: flex-start;
+            }
+
+            .room-actions {
+                width: 100%;
+                justify-content: stretch;
+            }
+
+            .btn-small {
+                flex: 1;
+                margin: 0 4px;
+            }
+
+            .player {
+                padding: 32px 24px;
+            }
+
+            .album-art {
+                width: 160px;
+                height: 160px;
+                font-size: 64px;
+            }
+
+            .song-title {
+                font-size: 24px;
+            }
+
+            .control-btn {
+                width: 64px;
+                height: 64px;
+                font-size: 24px;
+            }
+
+            .control-btn.small {
+                width: 48px;
+                height: 48px;
+                font-size: 18px;
+            }
+        }
+
+        /* Notification */
+        .notification {
+            position: fixed;
+            top: 24px;
+            right: 24px;
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(10px);
+            padding: 16px 24px;
+            border-radius: 12px;
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.2);
+            color: #333;
+            font-weight: 600;
+            z-index: 1000;
+            animation: slideIn 0.3s ease;
+        }
+
+        @keyframes slideIn {
+            from {
+                transform: translateX(400px);
+                opacity: 0;
+            }
+            to {
+                transform: translateX(0);
+                opacity: 1;
+            }
+        }
+
+        .info-box {
+            background: rgba(59, 130, 246, 0.2);
+            border: 1px solid rgba(59, 130, 246, 0.4);
+            padding: 12px 16px;
+            border-radius: 12px;
+            margin-top: 16px;
+            color: rgba(255, 255, 255, 0.9);
+            font-size: 13px;
+            line-height: 1.6;
+        }
+    </style>
+</head>
+<body>
+    <!-- Animated Background Particles -->
+    <div class="particles" id="particles"></div>
+
+    <div class="container">
+        <!-- HOME VIEW -->
+        <div id="homeView" class="view active">
+            <div class="home-view">
+                <div class="glass glow home-card">
+                    <h1 class="logo">🎵 SyncBeats</h1>
+                    <p class="tagline">Listen to music together, in perfect sync</p>
+                    
+                    <div class="sound-bars">
+                        <div class="bar"></div>
+                        <div class="bar"></div>
+                        <div class="bar"></div>
+                        <div class="bar"></div>
+                        <div class="bar"></div>
+                    </div>
+
+                    <button class="btn btn-primary" onclick="showCreateView()">
+                        🎵 Create a Room
+                    </button>
+                    <button class="btn btn-secondary" onclick="showJoinView()">
+                        🎧 Join a Room
+                    </button>
+
+                    <div style="margin-top: 40px; color: rgba(255, 255, 255, 0.6); font-size: 14px;">
+                        <p>✨ No backend needed - P2P connection</p>
+                        <p>✨ Works anywhere, anytime</p>
+                        <p>✨ Completely free!</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- CREATE ROOM VIEW -->
+        <div id="createView" class="view">
+            <div class="home-view">
+                <div class="glass glow home-card">
+                    <a href="#" class="back-link" onclick="showHomeView(); return false;">
+                        ← Back
+                    </a>
+                    
+                    <h2 style="color: white; font-size: 32px; margin-bottom: 32px;">Create Your Room</h2>
+                    
+                    <div class="form-group">
+                        <label class="form-label">Your Name</label>
+                        <input type="text" id="createUsername" class="form-input" placeholder="Enter your name">
+                    </div>
+
+                    <button class="btn btn-primary" id="createRoomBtn" onclick="createRoom()">
+                        Create Room & Get Code
+                    </button>
+
+                    <div class="info-box">
+                        💡 You'll get a unique room code. Share it with friends to invite them!
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- JOIN ROOM VIEW -->
+        <div id="joinView" class="view">
+            <div class="home-view">
+                <div class="glass glow home-card">
+                    <a href="#" class="back-link" onclick="showHomeView(); return false;">
+                        ← Back
+                    </a>
+                    
+                    <h2 style="color: white; font-size: 32px; margin-bottom: 32px;">Join a Room</h2>
+                    
+                    <div class="form-group">
+                        <label class="form-label">Your Name</label>
+                        <input type="text" id="joinUsername" class="form-input" placeholder="Enter your name">
+                    </div>
+
+                    <div class="form-group">
+                        <label class="form-label">Room Code</label>
+                        <input type="text" id="joinRoomCode" class="form-input" placeholder="Enter room code from friend" style="text-transform: uppercase;">
+                    </div>
+
+                    <button class="btn btn-primary" id="joinRoomBtn" onclick="joinRoom()">
+                        Join Room
+                    </button>
+
+                    <div class="info-box">
+                        💡 Ask your friend for the room code they received after creating a room.
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- ROOM VIEW -->
+        <div id="roomView" class="view">
+            <!-- Room Header -->
+            <div class="glass glow room-header">
+                <div class="room-info">
+                    <h1 id="roomTitle">🎵 Music Room</h1>
+                    <p class="room-code">Room Code: <span id="displayRoomCode">------</span></p>
+                    <div class="connection-status">
+                        <span class="status-dot" id="statusDot"></span>
+                        <span id="statusText">Connected</span>
+                    </div>
+                </div>
+                <div class="room-actions">
+                    <button class="btn btn-secondary btn-small" onclick="copyRoomCode()">
+                        📋 Copy Code
+                    </button>
+                    <button class="btn btn-secondary btn-small" style="background: rgba(239, 68, 68, 0.3); border-color: rgba(239, 68, 68, 0.5);" onclick="leaveRoom()">
+                        🚪 Leave
+                    </button>
+                </div>
+            </div>
+
+            <div class="room-grid">
+                <!-- Main Content -->
+                <div>
+                    <!-- Player -->
+                    <div class="glass glow player" id="playerSection">
+                        <div id="noSongState" class="empty-state">
+                            <div class="empty-state-icon">🎵</div>
+                            <p id="emptyMessage">Add a song to start playing</p>
+                        </div>
+
+                        <div id="playerContent" style="display: none;">
+                            <div class="album-art" id="albumArt">🎵</div>
+                            <h2 class="song-title" id="songTitle">Song Title</h2>
+                            <p class="song-artist" id="songArtist">Artist Name</p>
+
+                            <!-- Progress Bar -->
+                            <div class="progress-container">
+                                <div class="progress-time">
+                                    <span id="currentTime">0:00</span>
+                                    <span id="duration">0:00</span>
+                                </div>
+                                <div class="progress-bar" onclick="seekTo(event)">
+                                    <div class="progress-fill" id="progressFill" style="width: 0%"></div>
+                                </div>
+                            </div>
+
+                            <!-- Controls -->
+                            <div id="adminControls" style="display: none;">
+                                <div class="player-controls">
+                                    <button class="control-btn small" onclick="previousSong()">⏮</button>
+                                    <button class="control-btn" id="playPauseBtn" onclick="togglePlayPause()">▶️</button>
+                                    <button class="control-btn small" onclick="skipSong()">⏭</button>
+                                </div>
+                            </div>
+
+                            <div id="listenerInfo" style="display: none;">
+                                <div class="waiting-message">
+                                    Admin is controlling the playback
+                                </div>
+                            </div>
+
+                            <!-- Volume Control -->
+                            <div class="volume-control">
+                                <span class="volume-icon">🔊</span>
+                                <input type="range" class="volume-slider" id="volumeSlider" min="0" max="100" value="70" oninput="changeVolume(this.value)">
+                                <span class="volume-text" id="volumeText">70%</span>
+                            </div>
+                        </div>
+
+                        <!-- Hidden Audio Element -->
+                        <audio id="audioPlayer"></audio>
+                    </div>
+
+                    <!-- Song Library (Admin Only) -->
+                    <div class="glass glow song-library" id="songLibrary" style="display: none; margin-top: 24px;">
+                        <h3 class="section-title">Add Songs to Queue</h3>
+                        <div class="song-list" id="songList"></div>
+                    </div>
+                </div>
+
+                <!-- Sidebar -->
+                <div class="sidebar">
+                    <!-- Listeners -->
+                    <div class="glass glow sidebar-card">
+                        <h3 class="section-title">Listeners (<span id="listenerCount">0</span>)</h3>
+                        <div class="listeners-list" id="listenersList"></div>
+                    </div>
+
+                    <!-- Queue -->
+                    <div class="glass glow sidebar-card">
+                        <h3 class="section-title">Queue (<span id="queueCount">0</span>)</h3>
+                        <div class="queue-list" id="queueList">
+                            <div class="empty-state" style="padding: 24px;">
+                                <p style="font-size: 14px;">No songs in queue</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // ===== PEER-TO-PEER SETUP =====
+        let peer = null;
+        let adminConnection = null;
+        let listenerConnections = [];
+
+        // ===== STATE MANAGEMENT =====
+        let currentView = 'home';
+        let roomData = {
+            code: '',
+            username: '',
+            isAdmin: false,
+            listeners: [],
+            playlist: [],
+            currentSong: null,
+            isPlaying: false,
+            currentTime: 0,
+            volume: 70
+        };
+
+        // Sample songs database
+        const sampleSongs = [
+            { 
+                id: 1, 
+                title: "Midnight Dreams", 
+                artist: "Luna Bay", 
+                url: "https://www.soundhelix.com/examples/mp3/SoundHelix-Song-1.mp3", 
+                duration: 479 
+            },
+            { 
+                id: 2, 
+                title: "Electric Waves", 
+                artist: "Neon Pulse", 
+                url: "https://www.soundhelix.com/examples/mp3/SoundHelix-Song-2.mp3", 
+                duration: 369 
+            },
+            { 
+                id: 3, 
+                title: "Summer Vibes", 
+                artist: "Coastal Drive", 
+                url: "https://www.soundhelix.com/examples/mp3/SoundHelix-Song-3.mp3", 
+                duration: 419 
+            },
+            { 
+                id: 4, 
+                title: "Retro Nights", 
+                artist: "Synth Wave", 
+                url: "https://www.soundhelix.com/examples/mp3/SoundHelix-Song-4.mp3", 
+                duration: 361 
+            },
+            { 
+                id: 5, 
+                title: "Digital Paradise", 
+                artist: "Cyber Dreams", 
+                url: "https://www.soundhelix.com/examples/mp3/SoundHelix-Song-5.mp3", 
+                duration: 401 
+            },
+            { 
+                id: 6, 
+                title: "Neon Lights", 
+                artist: "Urban Echo", 
+                url: "https://www.soundhelix.com/examples/mp3/SoundHelix-Song-6.mp3", 
+                duration: 447 
+            }
+        ];
+
+        // Audio player
+        const audioPlayer = document.getElementById('audioPlayer');
+
+        // ===== INITIALIZATION =====
+        function init() {
+            createParticles();
+            setupAudioPlayer();
+            loadSampleSongs();
+        }
+
+        function createParticles() {
+            const particlesContainer = document.getElementById('particles');
+            for (let i = 0; i < 20; i++) {
+                const particle = document.createElement('div');
+                particle.className = 'particle';
+                particle.style.width = Math.random() * 60 + 20 + 'px';
+                particle.style.height = particle.style.width;
+                particle.style.left = Math.random() * 100 + '%';
+                particle.style.animationDelay = Math.random() * 15 + 's';
+                particle.style.animationDuration = (Math.random() * 10 + 10) + 's';
+                particlesContainer.appendChild(particle);
+            }
+        }
+
+        function setupAudioPlayer() {
+            audioPlayer.volume = roomData.volume / 100;
+            
+            audioPlayer.addEventListener('timeupdate', () => {
+                if (roomData.isAdmin && roomData.currentSong) {
+                    roomData.currentTime = audioPlayer.currentTime;
+                    updateProgress();
+                    // Broadcast time update to all listeners every 2 seconds
+                    if (Math.floor(roomData.currentTime) % 2 === 0) {
+                        broadcastToListeners({
+                            type: 'time-update',
+                            currentTime: roomData.currentTime
+                        });
+                    }
+                }
+            });
+
+            audioPlayer.addEventListener('ended', () => {
+                if (roomData.isAdmin) {
+                    skipSong();
+                }
+            });
+        }
+
+        function loadSampleSongs() {
+            const songList = document.getElementById('songList');
+            songList.innerHTML = '';
+            
+            sampleSongs.forEach(song => {
+                const isInPlaylist = roomData.playlist.some(s => s.id === song.id);
+                const songElement = document.createElement('div');
+                songElement.className = 'song-item';
+                songElement.innerHTML = `
+                    <div class="song-info">
+                        <h4>${song.title}</h4>
+                        <p>${song.artist} • ${formatTime(song.duration)}</p>
+                    </div>
+                    <button class="add-btn" onclick="addToPlaylist(${song.id})" ${isInPlaylist ? 'disabled' : ''}>
+                        ${isInPlaylist ? '✓ Added' : '+ Add'}
+                    </button>
+                `;
+                songList.appendChild(songElement);
+            });
+        }
+
+        // ===== PEER CONNECTION =====
+        function initializePeer(isAdmin, roomCode = null) {
+            updateConnectionStatus('connecting');
+            
+            // Use room code as peer ID for admin, or generate unique ID for listener
+            const peerId = isAdmin ? roomCode : null;
+            
+            peer = new Peer(peerId, {
+                debug: 0 // Set to 3 for debugging
+            });
+
+            peer.on('open', (id) => {
+                console.log('My peer ID is: ' + id);
+                if (isAdmin) {
+                    roomData.code = id;
+                    document.getElementById('displayRoomCode').textContent = id;
+                    updateConnectionStatus('connected');
+                    showNotification('Room created! Share code: ' + id);
+                }
+            });
+
+            peer.on('connection', (conn) => {
+                console.log('Incoming connection from: ' + conn.peer);
+                handleIncomingConnection(conn);
+            });
+
+            peer.on('error', (err) => {
+                console.error('Peer error:', err);
+                updateConnectionStatus('disconnected');
+                if (err.type === 'unavailable-id') {
+                    showNotification('Room code not found. Please check and try again.');
+                } else {
+                    showNotification('Connection error: ' + err.message);
+                }
+            });
+        }
+
+        function handleIncomingConnection(conn) {
+            listenerConnections.push(conn);
+            
+            conn.on('open', () => {
+                console.log('Connection established with: ' + conn.peer);
+                updateConnectionStatus('connected');
+                
+                // Send current room state to new listener
+                conn.send({
+                    type: 'room-state',
+                    state: {
+                        listeners: roomData.listeners,
+                        playlist: roomData.playlist,
+                        currentSong: roomData.currentSong,
+                        isPlaying: roomData.isPlaying,
+                        currentTime: roomData.currentTime
+                    }
+                });
+            });
+
+            conn.on('data', (data) => {
+                handlePeerData(data, conn);
+            });
+
+            conn.on('close', () => {
+                console.log('Connection closed with: ' + conn.peer);
+                listenerConnections = listenerConnections.filter(c => c !== conn);
+                // Remove listener from list
+                roomData.listeners = roomData.listeners.filter(l => l.peerId !== conn.peer);
+                updateListeners();
+            });
+        }
+
+        function connectToAdmin(roomCode) {
+            updateConnectionStatus('connecting');
+            
+            adminConnection = peer.connect(roomCode);
+
+            adminConnection.on('open', () => {
+                console.log('Connected to admin: ' + roomCode);
+                updateConnectionStatus('connected');
+                
+                // Send join message
+                adminConnection.send({
+                    type: 'join',
+                    username: roomData.username
+                });
+                
+                showNotification('Connected to room!');
+            });
+
+            adminConnection.on('data', (data) => {
+                handlePeerData(data, adminConnection);
+            });
+
+            adminConnection.on('close', () => {
+                console.log('Disconnected from admin');
+                updateConnectionStatus('disconnected');
+                showNotification('Disconnected from room');
+            });
+
+            adminConnection.on('error', (err) => {
+                console.error('Connection error:', err);
+                updateConnectionStatus('disconnected');
+                showNotification('Failed to connect to room');
+            });
+        }
+
+        function handlePeerData(data, conn) {
+            console.log('Received data:', data);
+            
+            switch(data.type) {
+                case 'join':
+                    // Admin receives join request
+                    if (roomData.isAdmin) {
+                        const newListener = {
+                            name: data.username,
+                            isAdmin: false,
+                            peerId: conn.peer
+                        };
+                        roomData.listeners.push(newListener);
+                        updateListeners();
+                        broadcastToListeners({
+                            type: 'listeners-update',
+                            listeners: roomData.listeners
+                        });
+                    }
+                    break;
+                    
+                case 'room-state':
+                    // Listener receives initial room state
+                    roomData.listeners = data.state.listeners;
+                    roomData.playlist = data.state.playlist;
+                    if (data.state.currentSong) {
+                        loadSong(data.state.currentSong);
+                        roomData.isPlaying = data.state.isPlaying;
+                        roomData.currentTime = data.state.currentTime;
+                        audioPlayer.currentTime = data.state.currentTime;
+                        if (roomData.isPlaying) {
+                            audioPlayer.play().catch(e => console.log('Playback error:', e));
+                        }
+                    }
+                    updateListeners();
+                    updateQueue();
+                    break;
+                    
+                case 'song-changed':
+                    // Listener receives song change
+                    loadSong(data.song);
+                    roomData.isPlaying = data.isPlaying;
+                    if (roomData.isPlaying) {
+                        audioPlayer.play().catch(e => console.log('Playback error:', e));
+                    }
+                    break;
+                    
+                case 'playback-changed':
+                    // Listener receives play/pause
+                    roomData.isPlaying = data.isPlaying;
+                    if (data.isPlaying) {
+                        audioPlayer.currentTime = data.currentTime;
+                        audioPlayer.play().catch(e => console.log('Playback error:', e));
+                    } else {
+                        audioPlayer.pause();
+                    }
+                    break;
+                    
+                case 'time-update':
+                    // Listener syncs time
+                    if (!roomData.isAdmin && Math.abs(audioPlayer.currentTime - data.currentTime) > 2) {
+                        audioPlayer.currentTime = data.currentTime;
+                    }
+                    break;
+                    
+                case 'playlist-update':
+                    // Listener receives playlist update
+                    roomData.playlist = data.playlist;
+                    updateQueue();
+                    break;
+                    
+                case 'listeners-update':
+                    // Update listeners list
+                    roomData.listeners = data.listeners;
+                    updateListeners();
+                    break;
+            }
+        }
+
+        function broadcastToListeners(data) {
+            listenerConnections.forEach(conn => {
+                if (conn.open) {
+                    conn.send(data);
+                }
+            });
+        }
+
+        function updateConnectionStatus(status) {
+            const statusDot = document.getElementById('statusDot');
+            const statusText = document.getElementById('statusText');
+            
+            statusDot.className = 'status-dot ' + status;
+            
+            switch(status) {
+                case 'connected':
+                    statusText.textContent = 'Connected';
+                    break;
+                case 'connecting':
+                    statusText.textContent = 'Connecting...';
+                    break;
+                case 'disconnected':
+                    statusText.textContent = 'Disconnected';
+                    break;
+            }
+        }
+
+        // ===== VIEW MANAGEMENT =====
+        function showView(viewName) {
+            document.querySelectorAll('.view').forEach(view => {
+                view.classList.remove('active');
+            });
+            document.getElementById(viewName + 'View').classList.add('active');
+            currentView = viewName;
+        }
+
+        function showHomeView() {
+            showView('home');
+            // Clean up peer connections
+            if (peer) {
+                peer.destroy();
+                peer = null;
+            }
+            adminConnection = null;
+            listenerConnections = [];
+        }
+
+        function showCreateView() {
+            showView('create');
+            document.getElementById('createUsername').focus();
+        }
+
+        function showJoinView() {
+            showView('join');
+            document.getElementById('joinUsername').focus();
+        }
+
+        // ===== ROOM MANAGEMENT =====
+        function createRoom() {
+            const username = document.getElementById('createUsername').value.trim();
+            
+            if (!username) {
+                showNotification('Please enter your name!');
+                return;
+            }
+
+            const btn = document.getElementById('createRoomBtn');
+            btn.disabled = true;
+            btn.textContent = 'Creating Room...';
+
+            roomData.username = username;
+            roomData.isAdmin = true;
+            roomData.listeners = [{ name: username, isAdmin: true, peerId: 'self' }];
+            roomData.playlist = [];
+            roomData.currentSong = null;
+
+            // Generate a simple room code for PeerJS
+            const roomCode = 'room-' + Math.random().toString(36).substring(2, 9);
+            
+            initializePeer(true, roomCode);
+            
+            // Wait a bit for peer to initialize
+            setTimeout(() => {
+                btn.disabled = false;
+                btn.textContent = 'Create Room & Get Code';
+                showRoomView();
+            }, 2000);
+        }
+
+        function joinRoom() {
+            const username = document.getElementById('joinUsername').value.trim();
+            const code = document.getElementById('joinRoomCode').value.trim();
+            
+            if (!username || !code) {
+                showNotification('Please enter your name and room code!');
+                return;
+            }
+
+            const btn = document.getElementById('joinRoomBtn');
+            btn.disabled = true;
+            btn.textContent = 'Joining...';
+
+            roomData.code = code;
+            roomData.username = username;
+            roomData.isAdmin = false;
+            roomData.listeners = [];
+
+            initializePeer(false);
+            
+            // Wait a bit for peer to initialize, then connect
+            setTimeout(() => {
+                connectToAdmin(code);
+                btn.disabled = false;
+                btn.textContent = 'Join Room';
+                showRoomView();
+            }, 1500);
+        }
+
+        function showRoomView() {
+            showView('room');
+            
+            document.getElementById('displayRoomCode').textContent = roomData.code;
+            document.getElementById('roomTitle').textContent = roomData.isAdmin ? '🎵 Your Music Room' : '🎧 Listening Room';
+            
+            // Show/hide admin controls
+            if (roomData.isAdmin) {
+                document.getElementById('songLibrary').style.display = 'block';
+                document.getElementById('adminControls').style.display = 'block';
+                document.getElementById('listenerInfo').style.display = 'none';
+                document.getElementById('emptyMessage').textContent = 'Add a song to start playing';
+                loadSampleSongs();
+            } else {
+                document.getElementById('songLibrary').style.display = 'none';
+                document.getElementById('adminControls').style.display = 'none';
+                document.getElementById('listenerInfo').style.display = 'block';
+                document.getElementById('emptyMessage').textContent = 'Waiting for admin to play music...';
+            }
+
+            updateListeners();
+            updateQueue();
+        }
+
+        function leaveRoom() {
+            if (confirm('Are you sure you want to leave this room?')) {
+                audioPlayer.pause();
+                roomData = {
+                    code: '',
+                    username: '',
+                    isAdmin: false,
+                    listeners: [],
+                    playlist: [],
+                    currentSong: null,
+                    isPlaying: false,
+                    currentTime: 0,
+                    volume: 70
+                };
+                showHomeView();
+            }
+        }
+
+        function copyRoomCode() {
+            const code = roomData.code;
+            navigator.clipboard.writeText(code).then(() => {
+                showNotification('Room code copied: ' + code);
+            }).catch(() => {
+                showNotification('Failed to copy code');
+            });
+        }
+
+        // ===== PLAYBACK CONTROLS =====
+        function addToPlaylist(songId) {
+            if (!roomData.isAdmin) return;
+
+            const song = sampleSongs.find(s => s.id === songId);
+            if (!song) return;
+
+            if (!roomData.playlist.some(s => s.id === songId)) {
+                roomData.playlist.push(song);
+                
+                if (!roomData.currentSong) {
+                    loadSong(song);
+                    broadcastToListeners({
+                        type: 'song-changed',
+                        song: song,
+                        isPlaying: roomData.isPlaying
+                    });
+                }
+
+                updateQueue();
+                loadSampleSongs();
+                
+                broadcastToListeners({
+                    type: 'playlist-update',
+                    playlist: roomData.playlist
+                });
+                
+                showNotification('Added: ' + song.title);
+            }
+        }
+
+        function loadSong(song) {
+            roomData.currentSong = song;
+            audioPlayer.src = song.url;
+            audioPlayer.currentTime = roomData.currentTime;
+            
+            document.getElementById('songTitle').textContent = song.title;
+            document.getElementById('songArtist').textContent = song.artist;
+            document.getElementById('duration').textContent = formatTime(song.duration);
+            
+            document.getElementById('noSongState').style.display = 'none';
+            document.getElementById('playerContent').style.display = 'block';
+
+            if (roomData.isPlaying) {
+                audioPlayer.play().catch(e => console.log('Playback error:', e));
+                document.getElementById('playPauseBtn').textContent = '⏸';
+            }
+
+            updateQueue();
+        }
+
+        function togglePlayPause() {
+            if (!roomData.isAdmin) return;
+
+            if (roomData.isPlaying) {
+                audioPlayer.pause();
+                roomData.isPlaying = false;
+                document.getElementById('playPauseBtn').textContent = '▶️';
+            } else {
+                audioPlayer.play().catch(e => console.log('Playback error:', e));
+                roomData.isPlaying = true;
+                document.getElementById('playPauseBtn').textContent = '⏸';
+            }
+
+            broadcastToListeners({
+                type: 'playback-changed',
+                isPlaying: roomData.isPlaying,
+                currentTime: audioPlayer.currentTime
+            });
+        }
+
+        function skipSong() {
+            if (!roomData.isAdmin) return;
+
+            const currentIndex = roomData.playlist.findIndex(s => s.id === roomData.currentSong?.id);
+            
+            if (currentIndex < roomData.playlist.length - 1) {
+                const nextSong = roomData.playlist[currentIndex + 1];
+                roomData.currentTime = 0;
+                loadSong(nextSong);
+                
+                broadcastToListeners({
+                    type: 'song-changed',
+                    song: nextSong,
+                    isPlaying: roomData.isPlaying
+                });
+            } else {
+                audioPlayer.pause();
+                roomData.currentSong = null;
+                roomData.isPlaying = false;
+                roomData.currentTime = 0;
+                document.getElementById('noSongState').style.display = 'block';
+                document.getElementById('playerContent').style.display = 'none';
+            }
+        }
+
+        function previousSong() {
+            if (!roomData.isAdmin) return;
+
+            const currentIndex = roomData.playlist.findIndex(s => s.id === roomData.currentSong?.id);
+            
+            if (currentIndex > 0) {
+                const prevSong = roomData.playlist[currentIndex - 1];
+                roomData.currentTime = 0;
+                loadSong(prevSong);
+                
+                broadcastToListeners({
+                    type: 'song-changed',
+                    song: prevSong,
+                    isPlaying: roomData.isPlaying
+                });
+            }
+        }
+
+        function seekTo(event) {
+            if (!roomData.isAdmin || !roomData.currentSong) return;
+
+            const progressBar = event.currentTarget;
+            const clickX = event.offsetX;
+            const width = progressBar.offsetWidth;
+            const percentage = clickX / width;
+            const seekTime = percentage * roomData.currentSong.duration;
+            
+            audioPlayer.currentTime = seekTime;
+            roomData.currentTime = seekTime;
+            
+            broadcastToListeners({
+                type: 'time-update',
+                currentTime: seekTime
+            });
+        }
+
+        function changeVolume(value) {
+            roomData.volume = value;
+            audioPlayer.volume = value / 100;
+            document.getElementById('volumeText').textContent = value + '%';
+        }
+
+        // ===== UI UPDATES =====
+        function updateProgress() {
+            if (roomData.currentSong) {
+                const percentage = (roomData.currentTime / roomData.currentSong.duration) * 100;
+                document.getElementById('progressFill').style.width = percentage + '%';
+                document.getElementById('currentTime').textContent = formatTime(roomData.currentTime);
+            }
+        }
+
+        function updateListeners() {
+            const listenersList = document.getElementById('listenersList');
+            const listenerCount = document.getElementById('listenerCount');
+            
+            listenerCount.textContent = roomData.listeners.length;
+            listenersList.innerHTML = '';
+            
+            roomData.listeners.forEach(listener => {
+                const listenerElement = document.createElement('div');
+                listenerElement.className = 'listener-item';
+                listenerElement.innerHTML = `
+                    <div class="listener-avatar">${listener.name.charAt(0).toUpperCase()}</div>
+                    <div class="listener-info">
+                        <div class="listener-name">${listener.name}</div>
+                        ${listener.isAdmin ? '<span class="admin-badge">Admin</span>' : ''}
+                    </div>
+                `;
+                listenersList.appendChild(listenerElement);
+            });
+        }
+
+        function updateQueue() {
+            const queueList = document.getElementById('queueList');
+            const queueCount = document.getElementById('queueCount');
+            
+            queueCount.textContent = roomData.playlist.length;
+            
+            if (roomData.playlist.length === 0) {
+                queueList.innerHTML = '<div class="empty-state" style="padding: 24px;"><p style="font-size: 14px;">No songs in queue</p></div>';
+                return;
+            }
+
+            queueList.innerHTML = '';
+            roomData.playlist.forEach(song => {
+                const isPlaying = roomData.currentSong && roomData.currentSong.id === song.id;
+                const queueElement = document.createElement('div');
+                queueElement.className = 'queue-item' + (isPlaying ? ' playing' : '');
+                queueElement.innerHTML = `
+                    <h4>${song.title}</h4>
+                    <p>${song.artist}</p>
+                `;
+                queueList.appendChild(queueElement);
+            });
+        }
+
+        // ===== HELPERS =====
+        function formatTime(seconds) {
+            const mins = Math.floor(seconds / 60);
+            const secs = Math.floor(seconds % 60);
+            return mins + ':' + (secs < 10 ? '0' : '') + secs;
+        }
+
+        function showNotification(message) {
+            const notification = document.createElement('div');
+            notification.className = 'notification';
+            notification.textContent = message;
+            document.body.appendChild(notification);
+            
+            setTimeout(() => {
+                notification.remove();
+            }, 3000);
+        }
+
+        // Initialize on page load
+        window.addEventListener('load', init);
+    </script>
+</body>
+</html>
